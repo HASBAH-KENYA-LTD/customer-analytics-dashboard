@@ -16,6 +16,27 @@ _COKE_COLOR = "#E41C23"
 from geo import ward_stats
 from ui import fmt_kes
 
+# This page shows two maps. When both start on Plotly's built-in Street Map
+# style and then switch to a vector style (the Carto ones), the second map
+# fails with a MapLibre "Unimplemented type: 4" error and stops following the
+# map layer picker: the two maps share Plotly's one Street Map style. Giving
+# the heatmap its own copy of that style avoids it; it looks the same.
+_OSM_STYLE = {
+    "version": 8,
+    "sources": {"osm": {
+        "type": "raster",
+        "tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        "tileSize": 256,
+        "attribution": '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }},
+    "layers": [{"id": "osm", "type": "raster", "source": "osm"}],
+}
+
+
+def _heatmap_style(map_style):
+    """The heatmap's map style: its own Street Map style, others unchanged."""
+    return _OSM_STYLE if map_style == "open-street-map" else map_style
+
 
 @callback(Output("hz-county","value"), Input("hz-reset","n_clicks"),
           prevent_initial_call=True)
@@ -177,7 +198,7 @@ def hz_update(counties, cats, metric, overlay, map_style, show_coke):
         color_continuous_scale="YlOrRd",
         zoom=8 if not counties else 10,
         center={"lat": cy, "lon": cx},
-        map_style=map_style or "open-street-map",
+        map_style=_heatmap_style(map_style or "open-street-map"),
         title="Sales Density Heatmap",
     )
     density.update_layout(
