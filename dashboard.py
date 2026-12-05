@@ -15,6 +15,9 @@ import warnings
 warnings.filterwarnings("ignore", message="Geometry is in a geographic CRS")
 
 from dash import Dash, dcc, html, Input, Output, clientside_callback, callback
+from flask_compress import Compress
+
+import geo_assets
 
 import data                        # triggers all data loading + REP_CAT_COLORS population
 import shp_data                    # triggers raw shapefile load for /shptest
@@ -46,6 +49,8 @@ from pages.compete        import compete_layout
 # ─────────────────────────────────────────────────────────────────────────────
 app = Dash(__name__, title="Customer Analytics · Kenya", suppress_callback_exceptions=True)
 server = app.server
+Compress(server)            # gzip responses, including the map shapes
+geo_assets.register(server) # serves map shapes once, by URL
 
 app.layout = html.Div(
     id="root-container",

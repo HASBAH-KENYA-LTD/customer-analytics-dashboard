@@ -1,10 +1,10 @@
 """
 geo.py — stat helpers + choropleth builders.
 
-Key optimisation: GeoJSON for BOROUGHS and CONSTITUENCIES is serialised ONCE
-at module load time and reused via featureidkey matching on every callback.
-This eliminates ~80-800 ms of per-request Python work and prevents the
-memory spikes that were crashing the boroughs page.
+Key optimisation: the shapes for boroughs, sublocations, constituencies and
+wards are serialised ONCE at module load and served by URL (geo_assets.py).
+Figures pass that URL as `geojson=` and match features via featureidkey, so a
+callback sends only colours and hover data, never the polygons themselves.
 """
 
 import json
@@ -14,6 +14,7 @@ import geopandas as gpd
 import plotly.express as px
 import plotly.graph_objects as go
 
+import geo_assets
 from config import (
     TOTAL_COL, OVERLAP_COLORS, BORDER, TEXT,
     REP_CAT_COLORS,
@@ -22,17 +23,21 @@ from data import df, WARDS, CONSTITUENCIES, BOROUGHS, SUBLOCATIONS, MAP_CENTER, 
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# PRE-COMPUTED GEOJSON  (serialised once — reused every callback)
-# Using set_index so the GeoJSON feature `id` = the entity name, enabling
-# featureidkey="id" + locations="<col>" matching without index alignment.
+# STATIC GEOJSON  (serialised once, served by URL — see geo_assets.py)
+# Each feature `id` is the entity name, matched with featureidkey="id" +
+# locations="<col>". Ward names repeat across counties, so wards get WARD_ID.
 # ─────────────────────────────────────────────────────────────────────────────
-print("Pre-computing static GeoJSON layers…")
-_BOROUGHS_GJ      = json.loads(BOROUGHS.set_index("BOROUGH").to_json())
-_SUBLOCATIONS_GJ  = json.loads(SUBLOCATIONS.set_index("SUBLOCATION").to_json())
-_CONST_GJ         = json.loads(CONSTITUENCIES.set_index("CONSTITUENCY").to_json())
-print(f"  borough GeoJSON ready       ({len(json.dumps(_BOROUGHS_GJ))//1024} KB)")
-print(f"  sublocation GeoJSON ready   ({len(json.dumps(_SUBLOCATIONS_GJ))//1024} KB)")
-print(f"  const  GeoJSON ready        ({len(json.dumps(_CONST_GJ))//1024} KB)")
+WARDS["WARD_ID"] = [f"w{i}" for i in range(len(WARDS))]
+
+print("Publishing static GeoJSON layers…")
+for _name, _gdf, _key in [
+    ("boroughs",       BOROUGHS,       "BOROUGH"),
+    ("sublocations",   SUBLOCATIONS,   "SUBLOCATION"),
+    ("constituencies", CONSTITUENCIES, "CONSTITUENCY"),
+    ("wards",          WARDS,          "WARD_ID"),
+]:
+    _size = geo_assets.publish(_name, json.loads(_gdf[[_key, "geometry"]].set_index(_key).to_json()))
+    print(f"  {_name:<15} GeoJSON ready ({_size // 1024} KB)")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -126,7 +131,7 @@ def borough_stats(data):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def build_choro(data, county_filter=None, map_style="open-street-map"):
-    """Ward overlap choropleth. Still serialises per call (WARDS is all-Kenya)."""
+    """Ward overlap choropleth over the shared, URL-served ward shapes."""
     ws   = ward_stats(data)
     gdf  = WARDS.merge(ws, on="WARD_KEY", how="left")
     gdf[["hfs_count","subd_count","hfs_sales","subd_sales","total_sales"]] = (
@@ -141,17 +146,15 @@ def build_choro(data, county_filter=None, map_style="open-street-map"):
         gdf = gdf[gdf["COUNTY_NORM"].isin(norm)]
 
     gdf = gdf.reset_index(drop=True)
-    gdf_cols = ["WARD_KEY","ward","county","hfs_count","subd_count",
-                "hfs_sales","subd_sales","total_sales","overlap_type","geometry"]
-    geojson = json.loads(gdf[gdf_cols].to_json())
 
     cx = gdf.geometry.centroid.x.mean() if len(gdf) else MAP_CENTER["lon"]
     cy = gdf.geometry.centroid.y.mean() if len(gdf) else MAP_CENTER["lat"]
 
     fig = px.choropleth_map(
         gdf,
-        geojson=geojson,
-        locations=gdf.index,
+        geojson=geo_assets.url("wards"),
+        featureidkey="id",
+        locations="WARD_ID",
         color="overlap_type",
         color_discrete_map=OVERLAP_COLORS,
         category_orders={"overlap_type": list(OVERLAP_COLORS)},
@@ -216,7 +219,7 @@ def build_const_choro(data, county_filter=None, const_filter=None,
     cy = gdf.geometry.centroid.y.mean()
 
     common_kw = dict(
-        geojson=_CONST_GJ,          # pre-computed — no per-call serialisation
+        geojson=geo_assets.url("constituencies"),
         featureidkey="id",           # feature id = CONSTITUENCY name
         locations="CONSTITUENCY",    # match against gdf["CONSTITUENCY"]
         map_style=map_style,
@@ -312,7 +315,7 @@ def build_borough_choro(data, borough_filter=None, colorby="overlap_type",
         zoom = 9 if not borough_filter else 10
 
         common_kw = dict(
-            geojson=_BOROUGHS_GJ,       # pre-computed — no per-call serialisation
+            geojson=geo_assets.url("boroughs"),
             featureidkey="id",           # feature id = BOROUGH name
             locations="BOROUGH",         # match against gdf["BOROUGH"]
             map_style=map_style,
@@ -464,7 +467,7 @@ def build_borough_repcat_choro(data, borough_filter=None, map_style="open-street
 
         fig = px.choropleth_map(
             gdf,
-            geojson=_BOROUGHS_GJ,
+            geojson=geo_assets.url("boroughs"),
             featureidkey="id",
             locations="BOROUGH",
             color="fill_cat",
@@ -566,7 +569,7 @@ def build_sublocation_choro(data, borough_filter=None, map_style="open-street-ma
 
         fig = px.choropleth_map(
             gdf,
-            geojson=_SUBLOCATIONS_GJ,
+            geojson=geo_assets.url("sublocations"),
             featureidkey="id",
             locations="SUBLOCATION",
             color="overlap_type",
@@ -665,7 +668,7 @@ def build_sublocation_repcat_choro(data, borough_filter=None, map_style="open-st
 
         fig = px.choropleth_map(
             gdf,
-            geojson=_SUBLOCATIONS_GJ,
+            geojson=geo_assets.url("sublocations"),
             featureidkey="id",
             locations="SUBLOCATION",
             color="fill_cat",
@@ -705,7 +708,7 @@ def build_sublocation_repcat_choro(data, borough_filter=None, map_style="open-st
 
 # ─────────────────────────────────────────────────────────────────────────────
 # WARD-BASED SUBLOCATION CHOROPLETH  (Kenya Wards shapefile alternative)
-# Serialised per call — subset is small (~100-200 Nairobi-area wards)
+# Uses the shared, URL-served ward shapes, keyed by WARD_ID.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _nairobi_wards_gdf(data):
@@ -746,13 +749,11 @@ def build_ward_sl_choro(data, borough_filter=None, map_style="open-street-map"):
         cy   = gdf.geometry.centroid.y.mean()
         zoom = 10 if borough_filter else 9
 
-        geojson = json.loads(gdf[["WARD_KEY", "geometry"]].set_index("WARD_KEY").to_json())
-
         fig = px.choropleth_map(
             gdf,
-            geojson=geojson,
+            geojson=geo_assets.url("wards"),
             featureidkey="id",
-            locations="WARD_KEY",
+            locations="WARD_ID",
             color="overlap_type",
             color_discrete_map=OVERLAP_COLORS,
             category_orders={"overlap_type": list(OVERLAP_COLORS)},
@@ -827,7 +828,6 @@ def build_ward_sl_repcat_choro(data, borough_filter=None, map_style="open-street
         cy   = gdf.geometry.centroid.y.mean()
         zoom = 10 if borough_filter else 9
 
-        geojson   = json.loads(gdf[["WARD_KEY", "geometry"]].set_index("WARD_KEY").to_json())
         color_map = {**REP_CAT_COLORS, "No Customers": "#D5D8DC"}
         cat_order = sorted(
             [c for c in gdf["fill_cat"].unique() if c != "No Customers"]
@@ -835,9 +835,9 @@ def build_ward_sl_repcat_choro(data, borough_filter=None, map_style="open-street
 
         fig = px.choropleth_map(
             gdf,
-            geojson=geojson,
+            geojson=geo_assets.url("wards"),
             featureidkey="id",
-            locations="WARD_KEY",
+            locations="WARD_ID",
             color="fill_cat",
             color_discrete_map=color_map,
             category_orders={"fill_cat": cat_order},

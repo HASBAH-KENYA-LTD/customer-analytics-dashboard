@@ -2,7 +2,6 @@
 callbacks/hotzones.py — hz_* callbacks for the Hot Zones page.
 """
 
-import json
 import plotly.express as px
 import plotly.graph_objects as go
 from dash import callback, Input, Output
@@ -13,6 +12,7 @@ from config import (
 from data import df, df_coke, WARDS, MAP_CENTER
 
 _COKE_COLOR = "#E41C23"
+import geo_assets
 from geo import ward_stats
 from ui import fmt_kes
 
@@ -99,17 +99,17 @@ def hz_update(counties, cats, metric, overlay, map_style, show_coke):
         gdf = gdf[gdf["COUNTY_NORM"].isin(norm)]
 
     gdf = gdf.reset_index(drop=True)
-    geojson = json.loads(gdf[["ward","county","total_sales","total_customers",
-                               "hfs_count","subd_count","avg_sales","geometry"]].to_json())
 
     cx = gdf.geometry.centroid.x.mean() if len(gdf) else MAP_CENTER["lon"]
     cy = gdf.geometry.centroid.y.mean() if len(gdf) else MAP_CENTER["lat"]
     p95 = gdf[color_col].quantile(0.95) if len(gdf) and gdf[color_col].max() > 0 else 1
 
+    # Ward shapes are served once by URL; geo.py publishes them keyed by WARD_ID.
     choro = px.choropleth_map(
         gdf,
-        geojson=geojson,
-        locations=gdf.index,
+        geojson=geo_assets.url("wards"),
+        featureidkey="id",
+        locations="WARD_ID",
         color=color_col,
         color_continuous_scale="YlOrRd",
         range_color=[0, p95],
