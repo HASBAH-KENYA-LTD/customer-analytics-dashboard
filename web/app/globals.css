@@ -1,0 +1,244 @@
+@layer ui-sdk;
+@import "@ui-sdk/core/layer.css";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Neutral shadcn palette with HASBAH green (from the HKL logo) as the primary. */
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.2 0.006 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.006 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.006 260);
+  --primary: oklch(0.56 0.15 148);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.965 0.003 260);
+  --secondary-foreground: oklch(0.25 0.006 260);
+  --muted: oklch(0.965 0.003 260);
+  --muted-foreground: oklch(0.5 0.01 260);
+  --accent: oklch(0.955 0.004 260);
+  --accent-foreground: oklch(0.2 0.006 260);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.915 0.004 260);
+  --input: oklch(0.915 0.004 260);
+  --ring: oklch(0.56 0.15 148);
+  --radius: 0.625rem;
+
+  --brand-red: oklch(0.58 0.22 27);
+  --route: #1a73e8;
+  --panel-width: 408px;
+  --page: oklch(0.93 0.004 260);
+}
+
+:root[data-theme="dark"] {
+  --background: oklch(0.2 0.006 260);
+  --foreground: oklch(0.96 0.003 260);
+  --card: oklch(0.235 0.006 260);
+  --card-foreground: oklch(0.96 0.003 260);
+  --popover: oklch(0.25 0.006 260);
+  --popover-foreground: oklch(0.96 0.003 260);
+  --primary: oklch(0.74 0.17 148);
+  --primary-foreground: oklch(0.2 0.04 148);
+  --secondary: oklch(0.28 0.006 260);
+  --secondary-foreground: oklch(0.96 0.003 260);
+  --muted: oklch(0.27 0.006 260);
+  --muted-foreground: oklch(0.72 0.01 260);
+  --accent: oklch(0.3 0.006 260);
+  --accent-foreground: oklch(0.96 0.003 260);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.74 0.17 148);
+  --route: #8ab4f8;
+  --page: oklch(0.16 0.006 260);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-brand-red: var(--brand-red);
+  --color-route: var(--route);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-float: 0 1px 2px rgb(60 64 67 / 0.3), 0 2px 6px 2px rgb(60 64 67 / 0.15);
+  --shadow-panel: 0 0 16px rgb(0 0 0 / 0.14);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-(--page) text-foreground;
+  }
+}
+
+/* ---------- App layout ---------- */
+
+.app-shell {
+  position: relative;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.side-panel {
+  position: absolute;
+  z-index: 10;
+  inset-block: 0;
+  left: 0;
+  width: var(--panel-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  box-shadow: var(--shadow-panel);
+  transition: transform 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+.app-shell[data-collapsed] .side-panel {
+  transform: translateX(-100%);
+  box-shadow: none;
+}
+
+.panel-tab {
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  left: var(--panel-width);
+  translate: 0 -50%;
+  transition: left 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+.app-shell[data-collapsed] .panel-tab { left: 0; }
+.app-shell[data-collapsed] .panel-tab svg { rotate: 180deg; }
+
+.search-dock {
+  position: absolute;
+  z-index: 20;
+  top: 0.75rem;
+  left: 0.75rem;
+  width: calc(var(--panel-width) - 1.5rem);
+}
+
+.map-topbar {
+  position: absolute;
+  z-index: 10;
+  top: 0.75rem;
+  left: calc(var(--panel-width) + 0.75rem);
+  right: 0.75rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.map-topbar > * { pointer-events: auto; }
+
+.map-basemap {
+  position: fixed;
+  z-index: 10;
+  bottom: 1.25rem;
+  left: calc(var(--panel-width) + 0.75rem);
+  transition: left 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+.app-shell[data-collapsed] .map-basemap { left: 0.75rem; }
+
+/* The scale bar sits just right of the Layers button. */
+.maplibregl-ctrl-bottom-left {
+  left: calc(var(--panel-width) + 5.5rem);
+  bottom: 1.3rem;
+  transition: left 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+.app-shell[data-collapsed] .maplibregl-ctrl-bottom-left { left: 5.5rem; }
+.maplibregl-ctrl-scale {
+  background: color-mix(in oklch, var(--background) 80%, transparent);
+  border-color: var(--muted-foreground);
+  color: var(--foreground);
+}
+
+/* ---------- MapLibre ---------- */
+
+.map-popup .maplibregl-popup-content {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-float);
+  font: 0.8125rem/1.35 var(--font-sans);
+}
+.map-popup .maplibregl-popup-tip { display: none; }
+.map-tip { display: flex; flex-direction: column; gap: 0.125rem; max-width: 16rem; }
+.map-tip strong { font-weight: 600; }
+.map-tip span { color: var(--muted-foreground); font-size: 0.75rem; }
+
+.maplibregl-ctrl-group {
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+  background: var(--background) !important;
+  box-shadow: var(--shadow-float) !important;
+}
+:root[data-theme="dark"] .maplibregl-ctrl-group button + button { border-top-color: var(--border); }
+:root[data-theme="dark"] .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.maplibregl-ctrl-attrib {
+  background: color-mix(in oklch, var(--background) 85%, transparent) !important;
+  color: var(--muted-foreground) !important;
+}
+.maplibregl-ctrl-attrib a { color: inherit !important; }
+:root[data-theme="dark"] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+.app-shell[data-picking] .maplibregl-canvas { cursor: crosshair !important; }
+
+/* ---------- Small screens: the panel becomes a bottom sheet ---------- */
+
+@media (max-width: 760px) {
+  :root { --panel-width: 0px; }
+  .side-panel {
+    inset-block: auto 0;
+    inset-inline: 0;
+    width: auto;
+    max-height: 58dvh;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+  .app-shell[data-collapsed] .side-panel { transform: translateY(calc(100% - 3.5rem)); box-shadow: var(--shadow-panel); }
+  .panel-tab { display: none; }
+  .search-dock { width: auto; right: 0.75rem; }
+  .map-topbar { top: 4.5rem; left: 0.75rem; }
+  .map-basemap { left: 0.75rem; bottom: calc(58dvh + 0.75rem); }
+  .maplibregl-ctrl-bottom-left { display: none; }
+  .app-shell[data-collapsed] .map-basemap { left: 0.75rem; bottom: 4.25rem; }
+  .maplibregl-ctrl-bottom-right { bottom: calc(58dvh + 0.25rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-panel, .panel-tab, .map-basemap, .maplibregl-ctrl-bottom-left { transition: none; }
+}
