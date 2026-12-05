@@ -47,6 +47,7 @@ raise `MONTHS_BACK` to keep SUBD months in the window.
 sudo apt install msodbcsql17 unixodbc-dev
 
 python -m venv ../geo_env && ../geo_env/bin/pip install -r requirements.txt
+# for notebooks, install requirements-dev.txt instead
 cp .env.example .env        # fill in the MSSQL_* values
 ../geo_env/bin/python db.py # connectivity check: prints server, database, version
 ```
