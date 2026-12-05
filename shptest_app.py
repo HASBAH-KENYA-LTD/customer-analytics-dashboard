@@ -29,6 +29,8 @@ from dash import (
 )
 from flask_compress import Compress
 
+import geo_assets
+
 app_log.info("Starting shptest_app — importing data modules…")
 
 import data                 # loads customer data (needed for customer-dot overlay)
@@ -45,6 +47,7 @@ app = Dash(
 )
 server = app.server
 Compress(server)      # gzip — reduces JS bundle transfer by ~70%
+geo_assets.register(server)  # serves map shapes once, by URL
 
 
 # ── Flask request hooks ───────────────────────────────────────────────────────

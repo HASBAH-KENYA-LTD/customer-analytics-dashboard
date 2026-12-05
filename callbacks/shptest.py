@@ -11,7 +11,8 @@ from dash import callback, Input, Output, State
 
 from config import BORDER, TEXT, CAT_COLORS, REP_CAT_COLORS, TOTAL_COL
 from data import df
-from shp_data import SHP_SL_GDF, SHP_GJ, SHP_REP_TYPES, SHP_SERVED_BY_OPTIONS
+import geo_assets
+from shp_data import SHP_SL_GDF, SHP_REP_TYPES, SHP_SERVED_BY_OPTIONS
 from ui import rep_option
 
 _log       = logging.getLogger("shptest.app")
@@ -254,7 +255,7 @@ def sht_update(boroughs, counties, served_by, divisions, colorby, map_style, dot
 
     fig = px.choropleth_map(
         gdf,
-        geojson=SHP_GJ,
+        geojson=geo_assets.url("shp-sublocations"),
         featureidkey="id",
         locations="SL_KEY",
         color=colorby,

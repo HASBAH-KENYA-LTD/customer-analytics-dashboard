@@ -17,6 +17,8 @@ import logging
 import warnings
 import geopandas as gpd
 import pandas as pd
+
+import geo_assets
 warnings.filterwarnings("ignore", message="Geometry is in a geographic CRS")
 
 _log = logging.getLogger("shptest.app")
@@ -132,6 +134,9 @@ else:
     SHP_DIVISION_OPTIONS  = _c["SHP_DIVISION_OPTIONS"]
     _log.info("Shapefile loaded from cache in %.2f s", time.perf_counter() - _t0)
     del _c
+
+# Served once by URL rather than embedded in every figure (see geo_assets.py).
+geo_assets.publish("shp-sublocations", SHP_GJ)
 
 _log.info(
     "shp_data ready — %d polygons | %d boroughs | %d distributors",
