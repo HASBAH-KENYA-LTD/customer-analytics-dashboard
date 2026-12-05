@@ -43,10 +43,12 @@ LBL_S = {
 }
 DROP_S = {"fontSize": "13px", "marginBottom": "10px"}
 
+# Keyless map backgrounds only. Plotly's Stamen styles (Terrain, Toner) come from
+# Stadia Maps, which refuses them from any domain but localhost without an API key.
 MAP_STYLE_OPTS = [
-    {"label": "Street Map",  "value": "open-street-map"},
-    {"label": "Light (Carto)","value": "carto-positron"},
-    {"label": "Dark (Carto)", "value": "carto-darkmatter"},
-    {"label": "Terrain",      "value": "stamen-terrain"},
-    {"label": "Toner (B&W)",  "value": "stamen-toner"},
+    {"label": "Street Map",      "value": "open-street-map"},
+    {"label": "Light (Carto)",   "value": "carto-positron"},
+    {"label": "Dark (Carto)",    "value": "carto-darkmatter"},
+    {"label": "Voyager (Carto)", "value": "carto-voyager"},
+    {"label": "Satellite",       "value": "satellite"},
 ]
